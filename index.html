@@ -60,38 +60,11 @@
       border-top: 2px dashed rgba(20, 20, 19, 0.28);
       will-change: transform, opacity;
     }
-    input[type="range"].studio-slider {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 2px;
-      background: #cfcdc6;
-      outline: none;
-    }
-    input[type="range"].studio-slider::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 14px;
-      height: 14px;
-      background: #141413;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px #141413;
-      border-radius: 1px;
-      cursor: pointer;
-    }
-    input[type="range"].studio-slider::-moz-range-thumb {
-      width: 14px;
-      height: 14px;
-      background: #141413;
-      border: 2px solid #ffffff;
-      box-shadow: 0 0 0 1px #141413;
-      border-radius: 1px;
-      cursor: pointer;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-[#141413] selection:text-[#f6f5f2]">
   <header class="w-full border-b border-[#dedcd6] bg-[#f6f5f2]/95 backdrop-blur-xs sticky top-0 z-30">
-    <div class="max-w-5xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+    <div class="w-full px-5 sm:px-8 h-14 flex items-center justify-between">
       <div class="flex items-center gap-3">
         <div class="w-7 h-7 flex items-center justify-center" aria-hidden="true">
           <svg class="w-7 h-7 block" viewBox="0 0 7 7" shape-rendering="crispEdges">
@@ -102,10 +75,45 @@
         </div>
         <div class="flex items-baseline gap-2">
           <span class="font-semibold text-[15px] tracking-tight text-[#141413]">QR Studio</span>
-          <span class="font-mono-code text-[10px] text-[#8c8a84] hidden sm:inline">NO. 01</span>
+          <span class="font-mono-code text-[10px] text-[#8c8a84]">NO. 01</span>
         </div>
       </div>
-      <span class="font-mono-code text-[11px] uppercase tracking-widest text-[#8c8a84]">Specimen Utility</span>
+
+      <div class="relative">
+        <button
+          type="button"
+          id="profile-btn"
+          aria-label="프로필"
+          class="w-9 h-9 rounded-full border border-[#141413] bg-white hover:bg-[#141413] text-[#141413] hover:text-[#f6f5f2] flex items-center justify-center transition-colors cursor-pointer"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="8" r="4"/>
+            <path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>
+          </svg>
+        </button>
+
+        <div id="profile-popover" class="hidden absolute right-0 mt-2 w-60 border border-[#141413] bg-white p-4 z-40">
+          <div class="flex items-center gap-3 pb-3 border-b border-[#dedcd6]">
+            <div class="w-9 h-9 rounded-full bg-[#141413] text-[#f6f5f2] flex items-center justify-center font-mono-code text-xs font-semibold">
+              QS
+            </div>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold text-[#141413] truncate">Studio Workspace</p>
+              <p class="font-mono-code text-[11px] text-[#8c8a84] truncate">edition@qrstudio.local</p>
+            </div>
+          </div>
+          <div class="pt-3 space-y-2 text-xs text-[#575652]">
+            <div class="flex items-center justify-between">
+              <span>출력 해상도</span>
+              <span class="font-mono-code text-[#141413]">1024px / Vector</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span>기본 여백</span>
+              <span class="font-mono-code text-[#141413]">2 Modules</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -125,7 +133,7 @@
             <input
               type="text"
               id="qr-input"
-              value="https://github.com"
+              value="WIFI:T:WPA;S:MyCafeWiFi;P:welcome2026;;"
               placeholder="URL 주소나 전달할 텍스트를 입력하세요"
               autocomplete="off"
               spellcheck="false"
@@ -154,18 +162,15 @@
         </div>
 
         <div class="p-6 sm:p-8">
-          <div class="flex items-baseline justify-between mb-5">
-            <div class="flex items-baseline gap-2.5">
-              <span class="font-mono-code text-xs text-[#d9481e] font-medium">02</span>
-              <h2 class="text-sm font-semibold text-[#141413]">코드 잉크 및 용지 팔레트</h2>
-            </div>
-            <span id="logo-contrast-badge" class="font-mono-code text-[11px] text-[#575652]">로고 자동 보색 매칭</span>
+          <div class="flex items-baseline gap-2.5 mb-5">
+            <span class="font-mono-code text-xs text-[#d9481e] font-medium">02</span>
+            <h2 class="text-sm font-semibold text-[#141413]">코드 잉크 및 용지 팔레트</h2>
           </div>
 
           <div class="space-y-5">
             <div>
               <div class="flex items-center justify-between mb-2.5">
-                <span class="text-xs text-[#575652]">코드 잉크 (중앙 로고 색상 자동 연동)</span>
+                <span class="text-xs text-[#575652]">코드 잉크</span>
                 <span id="selected-ink-label" class="font-mono-code text-xs font-medium text-[#141413]">차콜 블랙 · #141413</span>
               </div>
               <div id="ink-swatch-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
@@ -187,25 +192,14 @@
             <h2 class="text-sm font-semibold text-[#141413]">조판 규격 및 복원력</h2>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
-            <div>
-              <div class="flex justify-between items-baseline text-xs mb-3">
-                <label for="margin-range" class="text-[#575652]">외곽 여백 (Quiet Zone)</label>
-                <span id="margin-val" class="font-mono-code font-semibold text-[#141413]">2</span>
-              </div>
-              <div class="py-2">
-                <input type="range" id="margin-range" min="0" max="6" value="2" class="w-full studio-slider">
-              </div>
-            </div>
-            <div>
-              <label for="ecc-select" class="block text-xs text-[#575652] mb-2">오류 복원 등급 (중앙 로고 보호)</label>
-              <select id="ecc-select" class="w-full px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413] cursor-pointer">
-                <option value="L">L (7%) — 최소 밀도</option>
-                <option value="M">M (15%) — 표준 밀도</option>
-                <option value="Q">Q (25%) — 고밀도</option>
-                <option value="H" selected>H (30%) — 최고 복원력 권장</option>
-              </select>
-            </div>
+          <div>
+            <label for="ecc-select" class="block text-xs text-[#575652] mb-2">오류 복원 등급</label>
+            <select id="ecc-select" class="w-full px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413] cursor-pointer">
+              <option value="L">L (7%) — 최소 밀도</option>
+              <option value="M">M (15%) — 표준 밀도</option>
+              <option value="Q">Q (25%) — 고밀도</option>
+              <option value="H" selected>H (30%) — 최고 복원력 권장</option>
+            </select>
           </div>
         </div>
       </section>
@@ -214,7 +208,7 @@
         <div class="p-6 sm:p-8 flex-1 flex flex-col">
           <div class="w-full flex items-center justify-between pb-4 mb-5 border-b border-[#dedcd6]">
             <span class="font-mono-code text-[11px] uppercase tracking-widest text-[#575652]">Output Proof</span>
-            <span id="char-count" class="font-mono-code text-[11px] text-[#8c8a84]">18 chars</span>
+            <span id="char-count" class="font-mono-code text-[11px] text-[#8c8a84]">39 chars</span>
           </div>
 
           <div id="qr-card-frame" class="w-full aspect-square max-w-[296px] mx-auto specimen-stage border border-[#dedcd6] flex items-center justify-center p-5 relative">
@@ -251,12 +245,33 @@
           </div>
 
           <div class="w-full mt-2.5 px-3 py-2.5 border border-[#dedcd6] bg-white flex items-center justify-between gap-3">
-            <p id="preview-url-text" class="font-mono-code text-xs text-[#141413] truncate">https://github.com</p>
+            <p id="preview-url-text" class="font-mono-code text-xs text-[#141413] truncate">WIFI:T:WPA;S:MyCafeWiFi;P:welcome2026;;</p>
             <button type="button" id="copy-link-btn" class="text-xs font-semibold text-[#141413] hover:text-[#d9481e] shrink-0 transition-colors cursor-pointer">복사</button>
           </div>
         </div>
 
-        <div class="p-6 sm:p-8 pt-0">
+        <div class="p-6 sm:p-8 pt-0 space-y-2.5">
+          <input type="file" id="custom-logo-input" accept="image/*" class="hidden">
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="remove-logo-btn" class="py-2.5 px-3 bg-white hover:bg-[#f0efe9] active:translate-y-px text-[#141413] border border-[#dedcd6] hover:border-[#141413] text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <path d="M3 6h18"/>
+                <path d="M8 6V4h8v2"/>
+                <path d="M6 6l1 14h10l1-14"/>
+              </svg>
+              <span>로고 삭제</span>
+            </button>
+            <button type="button" id="add-logo-btn" class="py-2.5 px-3 bg-white hover:bg-[#f0efe9] active:translate-y-px text-[#141413] border border-[#dedcd6] hover:border-[#141413] text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-1.5 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+                <rect x="3" y="3" width="18" height="18" rx="1"/>
+                <line x1="12" y1="8" x2="12" y2="16"/>
+                <line x1="8" y1="12" x2="16" y2="12"/>
+              </svg>
+              <span>커스텀 로고 추가</span>
+            </button>
+          </div>
+
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" id="download-png" class="py-3 px-4 bg-[#141413] hover:bg-[#2b2b29] active:translate-y-px text-[#f6f5f2] text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -286,6 +301,8 @@
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
+      const DEFAULT_MARGIN = 2;
+
       const INK_PRESETS = [
         {
           id: 'charcoal',
@@ -352,7 +369,12 @@
 
       let activeInk = INK_PRESETS[0];
       let activePaper = PAPER_PRESETS[0];
+      let logoMode = 'default';
+      let customLogoImage = null;
+      let customLogoDataUrl = '';
 
+      const profileBtn = document.getElementById('profile-btn');
+      const profilePopover = document.getElementById('profile-popover');
       const qrInput = document.getElementById('qr-input');
       const clearBtn = document.getElementById('clear-btn');
       const pasteBtn = document.getElementById('paste-btn');
@@ -363,8 +385,6 @@
       const logoBgDot = document.getElementById('logo-bg-dot');
       const logoFgDot = document.getElementById('logo-fg-dot');
       const logoPairName = document.getElementById('logo-pair-name');
-      const marginRange = document.getElementById('margin-range');
-      const marginVal = document.getElementById('margin-val');
       const eccSelect = document.getElementById('ecc-select');
       const qrCardFrame = document.getElementById('qr-card-frame');
       const qrCanvas = document.getElementById('qr-canvas');
@@ -373,6 +393,9 @@
       const charCount = document.getElementById('char-count');
       const previewUrlText = document.getElementById('preview-url-text');
       const copyLinkBtn = document.getElementById('copy-link-btn');
+      const removeLogoBtn = document.getElementById('remove-logo-btn');
+      const addLogoBtn = document.getElementById('add-logo-btn');
+      const customLogoInput = document.getElementById('custom-logo-input');
       const downloadPngBtn = document.getElementById('download-png');
       const downloadSvgBtn = document.getElementById('download-svg');
       const sampleChips = document.querySelectorAll('.sample-chip');
@@ -394,6 +417,36 @@
         }, 2200);
       }
 
+      profileBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        profilePopover.classList.toggle('hidden');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!profilePopover.contains(e.target) && e.target !== profileBtn) {
+          profilePopover.classList.add('hidden');
+        }
+      });
+
+      function updateLogoStatusUI() {
+        if (logoMode === 'none') {
+          removeLogoBtn.classList.add('opacity-45', 'pointer-events-none');
+          logoBgDot.style.backgroundColor = activePaper.bg;
+          logoFgDot.style.backgroundColor = activePaper.bg;
+          logoPairName.textContent = '로고 없음 (순수 코드)';
+        } else if (logoMode === 'custom') {
+          removeLogoBtn.classList.remove('opacity-45', 'pointer-events-none');
+          logoBgDot.style.backgroundColor = activeInk.ink;
+          logoFgDot.style.backgroundColor = activePaper.bg;
+          logoPairName.textContent = '커스텀 이미지 로고';
+        } else {
+          removeLogoBtn.classList.remove('opacity-45', 'pointer-events-none');
+          logoBgDot.style.backgroundColor = activeInk.logoBg;
+          logoFgDot.style.backgroundColor = activeInk.logoFg;
+          logoPairName.textContent = activeInk.pairLabel;
+        }
+      }
+
       function renderPaletteButtons() {
         inkSwatchGrid.innerHTML = '';
         INK_PRESETS.forEach((preset) => {
@@ -401,15 +454,12 @@
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = isSelected
-            ? 'flex items-center justify-between px-3 py-2.5 border border-[#141413] bg-[#f6f5f2] text-left transition-all cursor-pointer ring-1 ring-[#141413]'
-            : 'flex items-center justify-between px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] hover:border-[#141413] text-left transition-all cursor-pointer';
+            ? 'flex items-center gap-2.5 px-3 py-2.5 border border-[#141413] bg-[#f6f5f2] text-left transition-all cursor-pointer ring-1 ring-[#141413]'
+            : 'flex items-center gap-2.5 px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] hover:border-[#141413] text-left transition-all cursor-pointer';
 
           btn.innerHTML = `
-            <span class="flex items-center gap-2.5 min-w-0">
-              <span class="w-4 h-4 shrink-0 border border-[#141413]/20" style="background-color: ${preset.ink};"></span>
-              <span class="text-xs font-medium text-[#141413] truncate">${preset.name}</span>
-            </span>
-            <span class="w-3 h-3 shrink-0 border border-[#141413]/20" title="연동 로고 색상" style="background-color: ${preset.logoBg};"></span>
+            <span class="w-4 h-4 shrink-0 border border-[#141413]/20" style="background-color: ${preset.ink};"></span>
+            <span class="text-xs font-medium text-[#141413] truncate">${preset.name}</span>
           `;
 
           btn.addEventListener('click', () => {
@@ -444,9 +494,7 @@
 
         selectedInkLabel.textContent = `${activeInk.name} · ${activeInk.ink.toUpperCase()}`;
         selectedPaperLabel.textContent = `${activePaper.name} · ${activePaper.bg.toUpperCase()}`;
-        logoBgDot.style.backgroundColor = activeInk.logoBg;
-        logoFgDot.style.backgroundColor = activeInk.logoFg;
-        logoPairName.textContent = activeInk.pairLabel;
+        updateLogoStatusUI();
       }
 
       function getLogoModuleZone(totalModules, errorCorrectionLevel) {
@@ -520,7 +568,8 @@
         ctx.fillStyle = paperBg;
         ctx.fillRect(0, 0, width, width);
 
-        const zone = getLogoModuleZone(count, errorCorrectionLevel);
+        const hasLogo = logoMode !== 'none';
+        const zone = hasLogo ? getLogoModuleZone(count, errorCorrectionLevel) : null;
 
         const drawModuleCell = (row, col, color) => {
           const x1 = Math.floor((col + margin) * modulePx);
@@ -533,7 +582,7 @@
 
         for (let row = 0; row < count; row++) {
           for (let col = 0; col < count; col++) {
-            if (row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
+            if (zone && row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
               continue;
             }
             if (data[row * count + col]) {
@@ -542,16 +591,40 @@
           }
         }
 
-        const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
-        for (let i = 0; i < stampCells.length; i++) {
-          const cell = stampCells[i];
-          let color = inkPreset.logoBg;
-          if (cell.role === 'fg') {
-            color = inkPreset.logoFg;
-          } else if (cell.role === 'tail') {
-            color = inkPreset.logoTail;
+        if (logoMode === 'default' && zone) {
+          const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
+          for (let i = 0; i < stampCells.length; i++) {
+            const cell = stampCells[i];
+            let color = inkPreset.logoBg;
+            if (cell.role === 'fg') {
+              color = inkPreset.logoFg;
+            } else if (cell.role === 'tail') {
+              color = inkPreset.logoTail;
+            }
+            drawModuleCell(cell.row, cell.col, color);
           }
-          drawModuleCell(cell.row, cell.col, color);
+        } else if (logoMode === 'custom' && zone && customLogoImage) {
+          const padModules = 1;
+          const imgX = (zone.start + padModules + margin) * modulePx;
+          const imgY = (zone.start + padModules + margin) * modulePx;
+          const imgSize = (zone.zoneModules - padModules * 2) * modulePx;
+
+          ctx.save();
+          ctx.fillStyle = paperBg;
+          ctx.fillRect(imgX, imgY, imgSize, imgSize);
+
+          const naturalW = customLogoImage.naturalWidth || imgSize;
+          const naturalH = customLogoImage.naturalHeight || imgSize;
+          const scale = Math.min(imgSize / naturalW, imgSize / naturalH);
+          const drawW = naturalW * scale;
+          const drawH = naturalH * scale;
+          const drawX = imgX + (imgSize - drawW) / 2;
+          const drawY = imgY + (imgSize - drawH) / 2;
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(customLogoImage, drawX, drawY, drawW, drawH);
+          ctx.restore();
         }
       }
 
@@ -561,16 +634,18 @@
         const count = modules.size;
         const data = modules.data;
         const totalGrid = count + margin * 2;
-        const zone = getLogoModuleZone(count, errorCorrectionLevel);
+        const hasLogo = logoMode !== 'none';
+        const zone = hasLogo ? getLogoModuleZone(count, errorCorrectionLevel) : null;
 
         let inkPath = '';
         let logoBgPath = '';
         let logoFgPath = '';
         let logoTailPath = '';
+        let customImageTag = '';
 
         for (let row = 0; row < count; row++) {
           for (let col = 0; col < count; col++) {
-            if (row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
+            if (zone && row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
               continue;
             }
             if (data[row * count + col]) {
@@ -579,26 +654,35 @@
           }
         }
 
-        const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
-        for (let i = 0; i < stampCells.length; i++) {
-          const cell = stampCells[i];
-          const cmd = `M${cell.col + margin} ${cell.row + margin}h1v1h-1z`;
-          if (cell.role === 'fg') {
-            logoFgPath += cmd;
-          } else if (cell.role === 'tail') {
-            logoTailPath += cmd;
-          } else {
-            logoBgPath += cmd;
+        if (logoMode === 'default' && zone) {
+          const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
+          for (let i = 0; i < stampCells.length; i++) {
+            const cell = stampCells[i];
+            const cmd = `M${cell.col + margin} ${cell.row + margin}h1v1h-1z`;
+            if (cell.role === 'fg') {
+              logoFgPath += cmd;
+            } else if (cell.role === 'tail') {
+              logoTailPath += cmd;
+            } else {
+              logoBgPath += cmd;
+            }
           }
+        } else if (logoMode === 'custom' && zone && customLogoDataUrl) {
+          const padModules = 1;
+          const x = zone.start + padModules + margin;
+          const y = zone.start + padModules + margin;
+          const size = zone.zoneModules - padModules * 2;
+          customImageTag = `<image href="${customLogoDataUrl}" x="${x}" y="${y}" width="${size}" height="${size}" preserveAspectRatio="xMidYMid meet"/>`;
         }
 
         return (
           `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalGrid} ${totalGrid}" shape-rendering="crispEdges">` +
           `<rect width="${totalGrid}" height="${totalGrid}" fill="${paperBg}"/>` +
           `<path d="${inkPath}" fill="${inkPreset.ink}"/>` +
-          `<path d="${logoBgPath}" fill="${inkPreset.logoBg}"/>` +
-          `<path d="${logoFgPath}" fill="${inkPreset.logoFg}"/>` +
+          (logoBgPath ? `<path d="${logoBgPath}" fill="${inkPreset.logoBg}"/>` : '') +
+          (logoFgPath ? `<path d="${logoFgPath}" fill="${inkPreset.logoFg}"/>` : '') +
           (logoTailPath ? `<path d="${logoTailPath}" fill="${inkPreset.logoTail}"/>` : '') +
+          customImageTag +
           `</svg>`
         );
       }
@@ -708,12 +792,11 @@
 
       function renderQRCode(animate = true) {
         const text = qrInput.value.trim();
-        const margin = parseInt(marginRange.value, 10);
         const errorCorrectionLevel = eccSelect.value;
-        const currentSignature = `${text}|${activeInk.id}|${activePaper.id}|${margin}|${errorCorrectionLevel}`;
+        const currentSignature = `${text}|${activeInk.id}|${activePaper.id}|${errorCorrectionLevel}|${logoMode}|${customLogoDataUrl.length}`;
 
-        marginVal.textContent = margin;
         charCount.textContent = `${qrInput.value.length} chars`;
+        updateLogoStatusUI();
 
         if (qrInput.value.length > 0) {
           clearBtn.classList.remove('hidden');
@@ -750,7 +833,7 @@
           emptyState.classList.remove('flex');
           previewUrlText.textContent = text;
 
-          renderQRCodeToCanvas(qrCanvas, text, 480, margin, errorCorrectionLevel, activeInk, activePaper.bg);
+          renderQRCodeToCanvas(qrCanvas, text, 480, DEFAULT_MARGIN, errorCorrectionLevel, activeInk, activePaper.bg);
           hasRenderedOnce = true;
           lastSignature = currentSignature;
           if (shouldTear) {
@@ -762,7 +845,6 @@
       }
 
       qrInput.addEventListener('input', () => renderQRCode(true));
-      marginRange.addEventListener('input', () => renderQRCode(false));
       eccSelect.addEventListener('change', () => renderQRCode(true));
 
       clearBtn.addEventListener('click', () => {
@@ -797,6 +879,51 @@
         });
       });
 
+      removeLogoBtn.addEventListener('click', () => {
+        if (logoMode === 'none') {
+          return;
+        }
+        logoMode = 'none';
+        customLogoImage = null;
+        customLogoDataUrl = '';
+        customLogoInput.value = '';
+        renderQRCode(false);
+        showToast('중앙 로고가 삭제되었습니다.');
+      });
+
+      addLogoBtn.addEventListener('click', () => {
+        customLogoInput.click();
+      });
+
+      customLogoInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) {
+          return;
+        }
+        if (!file.type.startsWith('image/')) {
+          showToast('이미지 파일만 업로드할 수 있습니다.');
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const dataUrl = event.target.result;
+          const img = new Image();
+          img.onload = () => {
+            customLogoImage = img;
+            customLogoDataUrl = dataUrl;
+            logoMode = 'custom';
+            renderQRCode(false);
+            showToast('커스텀 로고가 적용되었습니다.');
+          };
+          img.onerror = () => {
+            showToast('이미지를 불러오는 데 실패했습니다.');
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
       copyLinkBtn.addEventListener('click', () => {
         const text = qrInput.value.trim();
         if (!text) {
@@ -824,7 +951,7 @@
             exportCanvas,
             text,
             1024,
-            parseInt(marginRange.value, 10),
+            DEFAULT_MARGIN,
             eccSelect.value,
             activeInk,
             activePaper.bg
@@ -848,7 +975,7 @@
         try {
           const finalSvg = buildQRCodeSvg(
             text,
-            parseInt(marginRange.value, 10),
+            DEFAULT_MARGIN,
             eccSelect.value,
             activeInk,
             activePaper.bg
