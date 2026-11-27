@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QR Studio — 실시간 인터랙티브 QR 생성기</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.1/build/qrcode.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <style>
+    :root {
+      --bg-paper: #f6f5f2;
+      --bg-surface: #ffffff;
+      --ink-primary: #141413;
+      --ink-secondary: #575652;
+      --ink-muted: #8c8a84;
+      --line-hair: #dedcd6;
+      --accent-vermilion: #d9481e;
+    }
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-paper);
+      color: var(--ink-primary);
+      letter-spacing: -0.015em;
+    }
+    .font-mono-code {
+      font-family: 'IBM Plex Mono', monospace;
+      letter-spacing: -0.01em;
+    }
+    .specimen-stage {
+      background-color: #efede8;
+      background-image:
+        linear-gradient(to right, rgba(20, 20, 19, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 19, 0.045) 1px, transparent 1px);
+      background-size: 24px 24px;
+      perspective: 1100px;
+    }
+    @keyframes calendar-reveal {
+      0% {
+        transform: scale(0.96);
+        filter: brightness(0.92);
+      }
+      100% {
+        transform: scale(1);
+        filter: brightness(1);
+      }
+    }
+    .qr-reveal {
+      animation: calendar-reveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .qr-torn-sheet {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+      border-top: 2px dashed rgba(20, 20, 19, 0.28);
+      will-change: transform, opacity;
+    }
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 2px;
+      background: #cfcdc6;
+      outline: none;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: #141413;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #141413;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: #141413;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px #141413;
+      border-radius: 1px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#141413] selection:text-[#f6f5f2]">
+  <header class="w-full border-b border-[#dedcd6] bg-[#f6f5f2]/95 backdrop-blur-xs sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-7 h-7 flex items-center justify-center" aria-hidden="true">
+          <svg class="w-7 h-7 block" viewBox="0 0 7 7" shape-rendering="crispEdges">
+            <rect x="0" y="0" width="7" height="7" fill="#141413"/>
+            <path fill="#f6f5f2" fill-rule="evenodd" d="M1 1h5v5H1V1zm1 1v3h3V2H2z"/>
+            <rect x="4" y="4" width="2" height="2" fill="#d9481e"/>
+          </svg>
+        </div>
+        <div class="flex items-baseline gap-2">
+          <span class="font-semibold text-[15px] tracking-tight text-[#141413]">QR Studio</span>
+          <span class="font-mono-code text-[10px] text-[#8c8a84] hidden sm:inline">NO. 01</span>
+        </div>
+      </div>
+      <span class="font-mono-code text-[11px] uppercase tracking-widest text-[#8c8a84]">Specimen Utility</span>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-8 py-8 sm:py-12">
+    <div class="grid grid-cols-1 lg:grid-cols-12 border border-[#dedcd6] bg-white">
+      <section class="lg:col-span-7 divide-y divide-[#dedcd6] lg:border-r lg:border-[#dedcd6]">
+        <div class="p-6 sm:p-8">
+          <div class="flex items-baseline justify-between mb-4">
+            <div class="flex items-baseline gap-2.5">
+              <span class="font-mono-code text-xs text-[#d9481e] font-medium">01</span>
+              <label for="qr-input" class="text-sm font-semibold text-[#141413]">대상 링크 또는 텍스트</label>
+            </div>
+            <button type="button" id="clear-btn" class="text-xs text-[#8c8a84] hover:text-[#141413] underline underline-offset-4 transition-colors hidden cursor-pointer">지우기</button>
+          </div>
+
+          <div class="relative">
+            <input
+              type="text"
+              id="qr-input"
+              value="https://github.com"
+              placeholder="URL 주소나 전달할 텍스트를 입력하세요"
+              autocomplete="off"
+              spellcheck="false"
+              class="w-full pl-3.5 pr-11 py-3 bg-[#f6f5f2] border border-[#dedcd6] text-[#141413] placeholder:text-[#8c8a84] text-sm focus:outline-none focus:bg-white focus:border-[#141413] transition-colors"
+            >
+            <button
+              type="button"
+              id="paste-btn"
+              title="클립보드 붙여넣기"
+              class="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-[#575652] hover:text-[#141413] hover:bg-[#e8e6e0] transition-colors cursor-pointer"
+            >
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <rect x="9" y="9" width="13" height="13" rx="1"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="mt-4 flex flex-wrap items-center gap-1.5">
+            <span class="text-[11px] text-[#8c8a84] mr-1.5">예시 입력</span>
+            <button type="button" data-sample="https://www.youtube.com" class="sample-chip px-2.5 py-1 border border-[#dedcd6] bg-[#faf9f7] text-xs text-[#575652] hover:border-[#141413] hover:text-[#141413] transition-colors cursor-pointer">YouTube</button>
+            <button type="button" data-sample="https://www.instagram.com" class="sample-chip px-2.5 py-1 border border-[#dedcd6] bg-[#faf9f7] text-xs text-[#575652] hover:border-[#141413] hover:text-[#141413] transition-colors cursor-pointer">Instagram</button>
+            <button type="button" data-sample="WIFI:T:WPA;S:MyCafeWiFi;P:welcome2026;;" class="sample-chip px-2.5 py-1 border border-[#dedcd6] bg-[#faf9f7] text-xs text-[#575652] hover:border-[#141413] hover:text-[#141413] transition-colors cursor-pointer">Wi-Fi 접속</button>
+            <button type="button" data-sample="안녕하세요! 실시간 QR코드입니다." class="sample-chip px-2.5 py-1 border border-[#dedcd6] bg-[#faf9f7] text-xs text-[#575652] hover:border-[#141413] hover:text-[#141413] transition-colors cursor-pointer">한글 메시지</button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <div class="flex items-baseline justify-between mb-5">
+            <div class="flex items-baseline gap-2.5">
+              <span class="font-mono-code text-xs text-[#d9481e] font-medium">02</span>
+              <h2 class="text-sm font-semibold text-[#141413]">코드 잉크 및 용지 팔레트</h2>
+            </div>
+            <span id="logo-contrast-badge" class="font-mono-code text-[11px] text-[#575652]">로고 자동 보색 매칭</span>
+          </div>
+
+          <div class="space-y-5">
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs text-[#575652]">코드 잉크 (중앙 로고 색상 자동 연동)</span>
+                <span id="selected-ink-label" class="font-mono-code text-xs font-medium text-[#141413]">차콜 블랙 · #141413</span>
+              </div>
+              <div id="ink-swatch-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2.5">
+                <span class="text-xs text-[#575652]">배경 용지</span>
+                <span id="selected-paper-label" class="font-mono-code text-xs font-medium text-[#141413]">퓨어 화이트 · #FFFFFF</span>
+              </div>
+              <div id="paper-swatch-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8">
+          <div class="flex items-baseline gap-2.5 mb-5">
+            <span class="font-mono-code text-xs text-[#d9481e] font-medium">03</span>
+            <h2 class="text-sm font-semibold text-[#141413]">조판 규격 및 복원력</h2>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-end">
+            <div>
+              <div class="flex justify-between items-baseline text-xs mb-3">
+                <label for="margin-range" class="text-[#575652]">외곽 여백 (Quiet Zone)</label>
+                <span id="margin-val" class="font-mono-code font-semibold text-[#141413]">2</span>
+              </div>
+              <div class="py-2">
+                <input type="range" id="margin-range" min="0" max="6" value="2" class="w-full studio-slider">
+              </div>
+            </div>
+            <div>
+              <label for="ecc-select" class="block text-xs text-[#575652] mb-2">오류 복원 등급 (중앙 로고 보호)</label>
+              <select id="ecc-select" class="w-full px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] text-xs font-medium text-[#141413] focus:outline-none focus:border-[#141413] cursor-pointer">
+                <option value="L">L (7%) — 최소 밀도</option>
+                <option value="M">M (15%) — 표준 밀도</option>
+                <option value="Q">Q (25%) — 고밀도</option>
+                <option value="H" selected>H (30%) — 최고 복원력 권장</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="lg:col-span-5 flex flex-col justify-between bg-[#faf9f7] border-t lg:border-t-0 border-[#dedcd6]">
+        <div class="p-6 sm:p-8 flex-1 flex flex-col">
+          <div class="w-full flex items-center justify-between pb-4 mb-5 border-b border-[#dedcd6]">
+            <span class="font-mono-code text-[11px] uppercase tracking-widest text-[#575652]">Output Proof</span>
+            <span id="char-count" class="font-mono-code text-[11px] text-[#8c8a84]">18 chars</span>
+          </div>
+
+          <div id="qr-card-frame" class="w-full aspect-square max-w-[296px] mx-auto specimen-stage border border-[#dedcd6] flex items-center justify-center p-5 relative">
+            <span class="absolute top-2 left-2.5 font-mono-code text-[9px] text-[#8c8a84] select-none">+</span>
+            <span class="absolute top-2 right-2.5 font-mono-code text-[9px] text-[#8c8a84] select-none">+</span>
+            <span class="absolute bottom-2 left-2.5 font-mono-code text-[9px] text-[#8c8a84] select-none">+</span>
+            <span class="absolute bottom-2 right-2.5 font-mono-code text-[9px] text-[#8c8a84] select-none">+</span>
+
+            <div id="qr-wrapper" class="p-3 border border-[#141413]/15 bg-white flex items-center justify-center relative z-10">
+              <canvas id="qr-canvas" class="max-w-full h-auto block"></canvas>
+            </div>
+
+            <div id="empty-state" class="hidden flex-col items-center text-center px-4">
+              <div class="w-10 h-10 border border-[#dedcd6] bg-white flex items-center justify-center text-[#8c8a84] mb-3">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+                  <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+                  <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+                </svg>
+              </div>
+              <p class="text-xs font-semibold text-[#141413]">입력 대기 중</p>
+              <p class="text-[11px] text-[#8c8a84] mt-1">좌측에 텍스트를 입력하면 코드가 조판됩니다</p>
+            </div>
+          </div>
+
+          <div class="w-full mt-4 px-3 py-2 border border-[#dedcd6] bg-white flex items-center justify-between text-[11px]">
+            <span class="text-[#575652]">중앙 로고 대비 배색</span>
+            <div class="flex items-center gap-2 font-mono-code text-[#141413]">
+              <span id="logo-swatch-preview" class="inline-flex items-center gap-1">
+                <span id="logo-bg-dot" class="w-3 h-3 inline-block border border-[#141413]/25"></span>
+                <span id="logo-fg-dot" class="w-3 h-3 inline-block border border-[#141413]/25"></span>
+              </span>
+              <span id="logo-pair-name">버밀리언 × 화이트</span>
+            </div>
+          </div>
+
+          <div class="w-full mt-2.5 px-3 py-2.5 border border-[#dedcd6] bg-white flex items-center justify-between gap-3">
+            <p id="preview-url-text" class="font-mono-code text-xs text-[#141413] truncate">https://github.com</p>
+            <button type="button" id="copy-link-btn" class="text-xs font-semibold text-[#141413] hover:text-[#d9481e] shrink-0 transition-colors cursor-pointer">복사</button>
+          </div>
+        </div>
+
+        <div class="p-6 sm:p-8 pt-0">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="download-png" class="py-3 px-4 bg-[#141413] hover:bg-[#2b2b29] active:translate-y-px text-[#f6f5f2] text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>PNG 다운로드</span>
+            </button>
+            <button type="button" id="download-svg" class="py-3 px-4 bg-white hover:bg-[#f0efe9] active:translate-y-px text-[#141413] border border-[#141413] text-xs font-semibold tracking-wide transition-all flex items-center justify-center gap-2 cursor-pointer">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="15" x2="12" y2="3"/>
+              </svg>
+              <span>SVG 다운로드</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-2 transition-all duration-200">
+    <div id="toast-message" class="px-4 py-2 bg-[#141413] text-[#f6f5f2] border border-[#3a3936] text-xs font-medium"></div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const INK_PRESETS = [
+        {
+          id: 'charcoal',
+          name: '차콜 블랙',
+          ink: '#141413',
+          logoBg: '#d9481e',
+          logoFg: '#ffffff',
+          logoTail: '#141413',
+          pairLabel: '버밀리언 × 화이트'
+        },
+        {
+          id: 'vermilion',
+          name: '버밀리언',
+          ink: '#c83e1b',
+          logoBg: '#13294b',
+          logoFg: '#ffffff',
+          logoTail: '#f4b41a',
+          pairLabel: '딥 네이비 × 골드'
+        },
+        {
+          id: 'cobalt',
+          name: '코발트 블루',
+          ink: '#1b468c',
+          logoBg: '#e05a1b',
+          logoFg: '#ffffff',
+          logoTail: '#141413',
+          pairLabel: '탠저린 × 화이트'
+        },
+        {
+          id: 'forest',
+          name: '포레스트 그린',
+          ink: '#18573b',
+          logoBg: '#d9481e',
+          logoFg: '#ffffff',
+          logoTail: '#f5c242',
+          pairLabel: '버밀리언 × 앰버'
+        },
+        {
+          id: 'plum',
+          name: '딥 플럼',
+          ink: '#58235c',
+          logoBg: '#d98218',
+          logoFg: '#141413',
+          logoTail: '#ffffff',
+          pairLabel: '앰버 골드 × 블랙'
+        },
+        {
+          id: 'espresso',
+          name: '에스프레소',
+          ink: '#4a2e1b',
+          logoBg: '#126e7a',
+          logoFg: '#ffffff',
+          logoTail: '#f4b41a',
+          pairLabel: '딥 틸 × 골드'
+        }
+      ];
+
+      const PAPER_PRESETS = [
+        { id: 'white', name: '퓨어 화이트', bg: '#ffffff' },
+        { id: 'ivory', name: '웜 아이보리', bg: '#f7f4ec' },
+        { id: 'cream', name: '소프트 크림', bg: '#f1ebe0' },
+        { id: 'mist', name: '쿨 미스트', bg: '#edf2f6' }
+      ];
+
+      let activeInk = INK_PRESETS[0];
+      let activePaper = PAPER_PRESETS[0];
+
+      const qrInput = document.getElementById('qr-input');
+      const clearBtn = document.getElementById('clear-btn');
+      const pasteBtn = document.getElementById('paste-btn');
+      const inkSwatchGrid = document.getElementById('ink-swatch-grid');
+      const paperSwatchGrid = document.getElementById('paper-swatch-grid');
+      const selectedInkLabel = document.getElementById('selected-ink-label');
+      const selectedPaperLabel = document.getElementById('selected-paper-label');
+      const logoBgDot = document.getElementById('logo-bg-dot');
+      const logoFgDot = document.getElementById('logo-fg-dot');
+      const logoPairName = document.getElementById('logo-pair-name');
+      const marginRange = document.getElementById('margin-range');
+      const marginVal = document.getElementById('margin-val');
+      const eccSelect = document.getElementById('ecc-select');
+      const qrCardFrame = document.getElementById('qr-card-frame');
+      const qrCanvas = document.getElementById('qr-canvas');
+      const qrWrapper = document.getElementById('qr-wrapper');
+      const emptyState = document.getElementById('empty-state');
+      const charCount = document.getElementById('char-count');
+      const previewUrlText = document.getElementById('preview-url-text');
+      const copyLinkBtn = document.getElementById('copy-link-btn');
+      const downloadPngBtn = document.getElementById('download-png');
+      const downloadSvgBtn = document.getElementById('download-svg');
+      const sampleChips = document.querySelectorAll('.sample-chip');
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toast-message');
+
+      let toastTimer = null;
+      let hasRenderedOnce = false;
+      let lastSignature = '';
+
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-2');
+        }, 2200);
+      }
+
+      function renderPaletteButtons() {
+        inkSwatchGrid.innerHTML = '';
+        INK_PRESETS.forEach((preset) => {
+          const isSelected = preset.id === activeInk.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'flex items-center justify-between px-3 py-2.5 border border-[#141413] bg-[#f6f5f2] text-left transition-all cursor-pointer ring-1 ring-[#141413]'
+            : 'flex items-center justify-between px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] hover:border-[#141413] text-left transition-all cursor-pointer';
+
+          btn.innerHTML = `
+            <span class="flex items-center gap-2.5 min-w-0">
+              <span class="w-4 h-4 shrink-0 border border-[#141413]/20" style="background-color: ${preset.ink};"></span>
+              <span class="text-xs font-medium text-[#141413] truncate">${preset.name}</span>
+            </span>
+            <span class="w-3 h-3 shrink-0 border border-[#141413]/20" title="연동 로고 색상" style="background-color: ${preset.logoBg};"></span>
+          `;
+
+          btn.addEventListener('click', () => {
+            activeInk = preset;
+            renderPaletteButtons();
+            renderQRCode(false);
+          });
+          inkSwatchGrid.appendChild(btn);
+        });
+
+        paperSwatchGrid.innerHTML = '';
+        PAPER_PRESETS.forEach((paper) => {
+          const isSelected = paper.id === activePaper.id;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = isSelected
+            ? 'flex items-center gap-2 px-3 py-2.5 border border-[#141413] bg-[#f6f5f2] text-left transition-all cursor-pointer ring-1 ring-[#141413]'
+            : 'flex items-center gap-2 px-3 py-2.5 border border-[#dedcd6] bg-[#faf9f7] hover:border-[#141413] text-left transition-all cursor-pointer';
+
+          btn.innerHTML = `
+            <span class="w-4 h-4 shrink-0 border border-[#141413]/25" style="background-color: ${paper.bg};"></span>
+            <span class="text-xs font-medium text-[#141413] truncate">${paper.name}</span>
+          `;
+
+          btn.addEventListener('click', () => {
+            activePaper = paper;
+            renderPaletteButtons();
+            renderQRCode(false);
+          });
+          paperSwatchGrid.appendChild(btn);
+        });
+
+        selectedInkLabel.textContent = `${activeInk.name} · ${activeInk.ink.toUpperCase()}`;
+        selectedPaperLabel.textContent = `${activePaper.name} · ${activePaper.bg.toUpperCase()}`;
+        logoBgDot.style.backgroundColor = activeInk.logoBg;
+        logoFgDot.style.backgroundColor = activeInk.logoFg;
+        logoPairName.textContent = activeInk.pairLabel;
+      }
+
+      function getLogoModuleZone(totalModules, errorCorrectionLevel) {
+        const ratioByEcc = { L: 0.21, M: 0.24, Q: 0.27, H: 0.29 };
+        const ratio = ratioByEcc[errorCorrectionLevel] || 0.27;
+        let zoneModules = Math.round(totalModules * ratio);
+        if (zoneModules % 2 === 0) {
+          zoneModules += 1;
+        }
+        zoneModules = Math.max(9, Math.min(zoneModules, totalModules - 12));
+        const start = Math.floor((totalModules - zoneModules) / 2);
+        const end = start + zoneModules - 1;
+        return { zoneModules, start, end };
+      }
+
+      function getBrandStampCells(zoneStart, zoneModules) {
+        const cells = [];
+        const badgeStart = 1;
+        const badgeEnd = zoneModules - 2;
+        const badgeSize = badgeEnd - badgeStart + 1;
+        const ringOuterStart = badgeStart + 1;
+        const ringOuterEnd = badgeEnd - 1;
+        const ringInnerStart = badgeStart + 2;
+        const ringInnerEnd = badgeEnd - 2;
+
+        for (let r = badgeStart; r <= badgeEnd; r++) {
+          for (let c = badgeStart; c <= badgeEnd; c++) {
+            const isRing =
+              r >= ringOuterStart &&
+              r <= ringOuterEnd &&
+              c >= ringOuterStart &&
+              c <= ringOuterEnd &&
+              !(r >= ringInnerStart && r <= ringInnerEnd && c >= ringInnerStart && c <= ringInnerEnd);
+
+            const isTail =
+              badgeSize >= 7 &&
+              r >= ringOuterEnd - 1 &&
+              r <= ringOuterEnd &&
+              c >= ringOuterEnd - 1 &&
+              c <= ringOuterEnd;
+
+            let role = 'bg';
+            if (isTail) {
+              role = 'tail';
+            } else if (isRing) {
+              role = 'fg';
+            }
+
+            cells.push({
+              row: zoneStart + r,
+              col: zoneStart + c,
+              role
+            });
+          }
+        }
+        return cells;
+      }
+
+      function renderQRCodeToCanvas(canvas, text, width, margin, errorCorrectionLevel, inkPreset, paperBg) {
+        const qrData = QRCode.create(text, { errorCorrectionLevel });
+        const modules = qrData.modules;
+        const count = modules.size;
+        const data = modules.data;
+        const totalGrid = count + margin * 2;
+        const modulePx = width / totalGrid;
+
+        canvas.width = width;
+        canvas.height = width;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = paperBg;
+        ctx.fillRect(0, 0, width, width);
+
+        const zone = getLogoModuleZone(count, errorCorrectionLevel);
+
+        const drawModuleCell = (row, col, color) => {
+          const x1 = Math.floor((col + margin) * modulePx);
+          const y1 = Math.floor((row + margin) * modulePx);
+          const x2 = Math.ceil((col + margin + 1) * modulePx);
+          const y2 = Math.ceil((row + margin + 1) * modulePx);
+          ctx.fillStyle = color;
+          ctx.fillRect(x1, y1, x2 - x1, y2 - y1);
+        };
+
+        for (let row = 0; row < count; row++) {
+          for (let col = 0; col < count; col++) {
+            if (row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
+              continue;
+            }
+            if (data[row * count + col]) {
+              drawModuleCell(row, col, inkPreset.ink);
+            }
+          }
+        }
+
+        const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
+        for (let i = 0; i < stampCells.length; i++) {
+          const cell = stampCells[i];
+          let color = inkPreset.logoBg;
+          if (cell.role === 'fg') {
+            color = inkPreset.logoFg;
+          } else if (cell.role === 'tail') {
+            color = inkPreset.logoTail;
+          }
+          drawModuleCell(cell.row, cell.col, color);
+        }
+      }
+
+      function buildQRCodeSvg(text, margin, errorCorrectionLevel, inkPreset, paperBg) {
+        const qrData = QRCode.create(text, { errorCorrectionLevel });
+        const modules = qrData.modules;
+        const count = modules.size;
+        const data = modules.data;
+        const totalGrid = count + margin * 2;
+        const zone = getLogoModuleZone(count, errorCorrectionLevel);
+
+        let inkPath = '';
+        let logoBgPath = '';
+        let logoFgPath = '';
+        let logoTailPath = '';
+
+        for (let row = 0; row < count; row++) {
+          for (let col = 0; col < count; col++) {
+            if (row >= zone.start && row <= zone.end && col >= zone.start && col <= zone.end) {
+              continue;
+            }
+            if (data[row * count + col]) {
+              inkPath += `M${col + margin} ${row + margin}h1v1h-1z`;
+            }
+          }
+        }
+
+        const stampCells = getBrandStampCells(zone.start, zone.zoneModules);
+        for (let i = 0; i < stampCells.length; i++) {
+          const cell = stampCells[i];
+          const cmd = `M${cell.col + margin} ${cell.row + margin}h1v1h-1z`;
+          if (cell.role === 'fg') {
+            logoFgPath += cmd;
+          } else if (cell.role === 'tail') {
+            logoTailPath += cmd;
+          } else {
+            logoBgPath += cmd;
+          }
+        }
+
+        return (
+          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalGrid} ${totalGrid}" shape-rendering="crispEdges">` +
+          `<rect width="${totalGrid}" height="${totalGrid}" fill="${paperBg}"/>` +
+          `<path d="${inkPath}" fill="${inkPreset.ink}"/>` +
+          `<path d="${logoBgPath}" fill="${inkPreset.logoBg}"/>` +
+          `<path d="${logoFgPath}" fill="${inkPreset.logoFg}"/>` +
+          (logoTailPath ? `<path d="${logoTailPath}" fill="${inkPreset.logoTail}"/>` : '') +
+          `</svg>`
+        );
+      }
+
+      function spawnTornCalendarSheet() {
+        if (!hasRenderedOnce || qrWrapper.classList.contains('hidden')) {
+          return;
+        }
+        if (qrCanvas.width === 0 || qrCanvas.height === 0) {
+          return;
+        }
+
+        const existingSheets = qrCardFrame.querySelectorAll('.qr-torn-sheet');
+        if (existingSheets.length >= 4) {
+          existingSheets[0].remove();
+        }
+
+        const direction = Math.random() < 0.5 ? -1 : 1;
+        const sheet = document.createElement('div');
+        sheet.className = 'qr-torn-sheet p-3 border border-[#141413]/15 flex items-center justify-center';
+        sheet.style.backgroundColor = qrWrapper.style.backgroundColor || '#ffffff';
+        sheet.style.width = `${qrWrapper.offsetWidth}px`;
+        sheet.style.height = `${qrWrapper.offsetHeight}px`;
+        sheet.style.transformOrigin = direction === 1 ? 'top left' : 'top right';
+
+        const snapshot = document.createElement('img');
+        snapshot.src = qrCanvas.toDataURL('image/png');
+        snapshot.alt = '';
+        snapshot.className = 'max-w-full h-auto block select-none pointer-events-none';
+        snapshot.style.width = `${qrCanvas.offsetWidth}px`;
+        snapshot.style.height = `${qrCanvas.offsetHeight}px`;
+
+        sheet.appendChild(snapshot);
+        qrCardFrame.appendChild(sheet);
+
+        const initialVx = direction * (270 + Math.random() * 230);
+        const initialVy = -(230 + Math.random() * 210);
+        const gravity = 980 + Math.random() * 340;
+        const drag = 0.85 + Math.random() * 0.4;
+        const flutterFreq = 6.5 + Math.random() * 3.5;
+        const flutterPhase = Math.random() * Math.PI * 2;
+        const spinZSpeed = direction * (160 + Math.random() * 140);
+        const tiltXAmp = 24 + Math.random() * 18;
+        const tiltYAmp = 22 + Math.random() * 18;
+        const duration = 0.92 + Math.random() * 0.24;
+
+        let x = 0;
+        let y = 0;
+        let vx = initialVx;
+        let vy = initialVy;
+        let startTime = null;
+        let prevTime = null;
+
+        function animateSheet(timestamp) {
+          if (!sheet.parentNode) {
+            return;
+          }
+          if (!startTime) {
+            startTime = timestamp;
+            prevTime = timestamp;
+          }
+
+          const elapsed = (timestamp - startTime) / 1000;
+          const dt = Math.min((timestamp - prevTime) / 1000, 0.04);
+          prevTime = timestamp;
+
+          if (elapsed >= duration) {
+            sheet.remove();
+            return;
+          }
+
+          const progress = elapsed / duration;
+          const flutter = Math.sin(elapsed * flutterFreq + flutterPhase);
+
+          vx *= Math.max(0, 1 - drag * dt);
+          vy += gravity * dt;
+
+          x += (vx + flutter * 75 * progress) * dt;
+          y += vy * dt;
+
+          const zLift = Math.sin(Math.min(progress * 1.4, 1) * Math.PI) * 55;
+          const rotZ = spinZSpeed * elapsed + flutter * 12;
+          const rotX = -18 + flutter * tiltXAmp + progress * 35;
+          const rotY = direction * 20 + Math.cos(elapsed * flutterFreq * 0.85 + flutterPhase) * tiltYAmp;
+
+          const fadeStart = 0.62;
+          const opacity = progress < fadeStart ? 1 : Math.max(0, 1 - (progress - fadeStart) / (1 - fadeStart));
+          const shadowAlpha = (0.16 * (1 - progress * 0.85)).toFixed(3);
+          const shadowY = Math.round(10 + zLift * 0.4);
+          const shadowBlur = Math.round(14 + zLift * 0.45);
+
+          sheet.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, ${zLift.toFixed(1)}px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
+          sheet.style.boxShadow = `0 ${shadowY}px ${shadowBlur}px rgba(20, 20, 19, ${shadowAlpha})`;
+          sheet.style.opacity = opacity.toFixed(3);
+
+          requestAnimationFrame(animateSheet);
+        }
+
+        requestAnimationFrame(animateSheet);
+      }
+
+      function triggerRevealAnimation() {
+        qrWrapper.classList.remove('qr-reveal');
+        void qrWrapper.offsetWidth;
+        qrWrapper.classList.add('qr-reveal');
+      }
+
+      function renderQRCode(animate = true) {
+        const text = qrInput.value.trim();
+        const margin = parseInt(marginRange.value, 10);
+        const errorCorrectionLevel = eccSelect.value;
+        const currentSignature = `${text}|${activeInk.id}|${activePaper.id}|${margin}|${errorCorrectionLevel}`;
+
+        marginVal.textContent = margin;
+        charCount.textContent = `${qrInput.value.length} chars`;
+
+        if (qrInput.value.length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+
+        if (!text) {
+          if (animate && hasRenderedOnce && !qrWrapper.classList.contains('hidden')) {
+            spawnTornCalendarSheet();
+          }
+          qrWrapper.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          emptyState.classList.add('flex');
+          previewUrlText.textContent = '입력된 내용 없음';
+          lastSignature = '';
+          return;
+        }
+
+        if (typeof QRCode === 'undefined') {
+          showToast('QR 라이브러리를 불러오는 중입니다.');
+          return;
+        }
+
+        const shouldTear = animate && hasRenderedOnce && currentSignature !== lastSignature;
+        if (shouldTear) {
+          spawnTornCalendarSheet();
+        }
+
+        try {
+          qrWrapper.style.backgroundColor = activePaper.bg;
+          qrWrapper.classList.remove('hidden');
+          emptyState.classList.add('hidden');
+          emptyState.classList.remove('flex');
+          previewUrlText.textContent = text;
+
+          renderQRCodeToCanvas(qrCanvas, text, 480, margin, errorCorrectionLevel, activeInk, activePaper.bg);
+          hasRenderedOnce = true;
+          lastSignature = currentSignature;
+          if (shouldTear) {
+            triggerRevealAnimation();
+          }
+        } catch (err) {
+          showToast('입력 길이가 너무 길어 QR을 생성할 수 없습니다.');
+        }
+      }
+
+      qrInput.addEventListener('input', () => renderQRCode(true));
+      marginRange.addEventListener('input', () => renderQRCode(false));
+      eccSelect.addEventListener('change', () => renderQRCode(true));
+
+      clearBtn.addEventListener('click', () => {
+        qrInput.value = '';
+        qrInput.focus();
+        renderQRCode(true);
+      });
+
+      pasteBtn.addEventListener('click', async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const clipText = await navigator.clipboard.readText();
+            if (clipText) {
+              qrInput.value = clipText;
+              renderQRCode(true);
+              showToast('클립보드 내용을 붙여넣었습니다.');
+              return;
+            }
+          }
+          qrInput.focus();
+          showToast('입력창에 Ctrl+V로 붙여넣어 주세요.');
+        } catch (e) {
+          qrInput.focus();
+          showToast('입력창에 직접 붙여넣어 주세요.');
+        }
+      });
+
+      sampleChips.forEach((chip) => {
+        chip.addEventListener('click', () => {
+          qrInput.value = chip.getAttribute('data-sample');
+          renderQRCode(true);
+        });
+      });
+
+      copyLinkBtn.addEventListener('click', () => {
+        const text = qrInput.value.trim();
+        if (!text) {
+          showToast('복사할 내용이 없습니다.');
+          return;
+        }
+        const tempInput = document.createElement('textarea');
+        tempInput.value = text;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showToast('링크가 클립보드에 복사되었습니다.');
+      });
+
+      downloadPngBtn.addEventListener('click', () => {
+        const text = qrInput.value.trim();
+        if (!text) {
+          showToast('먼저 링크나 텍스트를 입력해 주세요.');
+          return;
+        }
+        try {
+          const exportCanvas = document.createElement('canvas');
+          renderQRCodeToCanvas(
+            exportCanvas,
+            text,
+            1024,
+            parseInt(marginRange.value, 10),
+            eccSelect.value,
+            activeInk,
+            activePaper.bg
+          );
+          const link = document.createElement('a');
+          link.download = `qrcode-${Date.now()}.png`;
+          link.href = exportCanvas.toDataURL('image/png');
+          link.click();
+          showToast('고해상도 PNG 파일이 저장되었습니다.');
+        } catch (err) {
+          showToast('이미지 생성 중 오류가 발생했습니다.');
+        }
+      });
+
+      downloadSvgBtn.addEventListener('click', () => {
+        const text = qrInput.value.trim();
+        if (!text) {
+          showToast('먼저 링크나 텍스트를 입력해 주세요.');
+          return;
+        }
+        try {
+          const finalSvg = buildQRCodeSvg(
+            text,
+            parseInt(marginRange.value, 10),
+            eccSelect.value,
+            activeInk,
+            activePaper.bg
+          );
+          const blob = new Blob([finalSvg], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.download = `qrcode-${Date.now()}.svg`;
+          link.href = url;
+          link.click();
+          URL.revokeObjectURL(url);
+          showToast('벡터 SVG 파일이 저장되었습니다.');
+        } catch (err) {
+          showToast('SVG 생성 중 오류가 발생했습니다.');
+        }
+      });
+
+      renderPaletteButtons();
+      renderQRCode(false);
+    });
+  </script>
+</body>
+</html>
